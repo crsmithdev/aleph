@@ -65,7 +65,7 @@ answer for that level:
 
 ## Designer
 
-A note that starts `[variant]`, `[tune]`, `[text]`, `[steer]` or `[critique]` comes from the dock's designer
+A note that starts `[variant]`, `[tune]`, `[text]` or `[steer]` comes from the dock's designer
 (`~/aleph-tools/docs/specs/2026-11-26-design-tool-m3.md`). Each starts with **Replay**, as in step 1 above. Each
 reply goes through `shelf note reply <scope> <note-id>`, and each commit is made as in step 4 above, with
 `note <note-id>, send <n>` in its body. The page's URL is in the head line of the send, `Annotations on <title> (<url>):`.
@@ -107,17 +107,6 @@ The note holds `from: <old>` and `to: <new>`. Search the project's tracked sourc
    and `note: <steer note id>`. A change to a token goes on `:root`, with the token's diff.
 3. Change no file. Reply `<n> notes`, resolve the steer note, and go back to `wait`. The user answers each note with
    `ui`, `language`, `exception` or `discard`, as above.
-
-### Critique
-
-1. Run `design critique` for the checklist. Read the page: its helpers, its CSS and its states. Score each item 0, 1 or
-   2 on its own scale.
-2. Reply `critique:`, then a Markdown table of each item's id, score and one line of reason, then
-   `total: <sum> of <max>`.
-3. For each item below 2 on an element, add an agent note on it, as in Steer, with a fenced `diff` block, and the
-   lines `from: critique`, `note: <critique note id>` and `check: <item id>` last. A failure with no element and no lines stays in the
-   table only.
-4. Change no file. Resolve the critique note, and go back to `wait`.
 
 ## Questions
 
