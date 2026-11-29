@@ -53,7 +53,7 @@ Done when every group above has a list, and you can name the file you have not r
 
 ## Draft
 
-Draft mode drafts a language for a project with `tools.json` (the design tool, ADR-0011) as notes that the user
+Draft mode drafts a language for a project with `tools.json` (the design tool, ADR-0017) as notes that the user
 approves one group at a time. It writes no home: the listener writes a group's lines when the user approves it.
 
 1. Run Inventory, then steps 1 to 4 of Extract. Read the homes that `tools.json` names: `tokens`, `components`,

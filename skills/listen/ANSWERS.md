@@ -13,8 +13,8 @@ reason: <text>          (exception only)
 
 The note lives in a scope file. In the commands below, `<scope>` is `<item-id>` for a note on a shelf item page
 (`/shelf/i/<item-id>/`). In a project that `tools init` attached, it is empty: run `shelf` in the project, and it uses
-the project's notes. Else it is `--file ~/.aleph/annotations.json`. A note's id is the last `- id:` line of its
-numbered entry: its text comes before its fields and can hold `- id:` lines of its own.
+the project's notes. Else it is `--file ~/.aleph/annotations.json`. A note's id is the `   - id:` line of its
+numbered entry, at three spaces. The note's own lines sit at five spaces, so a `- id:` line in its text is not its id.
 
 1. **Replay.** Run `git log --grep "send <n>$" --oneline` in the repo of the page. A hit means the answer is done:
    go back to `wait`.
