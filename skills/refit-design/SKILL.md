@@ -61,10 +61,11 @@ Each finding takes one path (aleph-tools ADR-0010):
 
 A finding with no element and no lines gets no note: it stays in the HTML report.
 
-**Machine proof.** In `fix` mode, before the Hunt, commit the scope's CSS files and run `design fix <css files>`. It
+**Machine proof.** In `fix` mode, before the Hunt, commit the scope's CSS files and run `design fix <css files>`. When the page runs, add `--url <the page's URL>`. It
 puts `var(<token>)` for each colour or length literal that equals the one value of one token from `design tokens`,
 in a property where the CSS already uses that token, one commit per line, and skips each `except` place. Copy each `@@ <file>:<line>` and diff it prints into your
-summary. These fixes need no screenshots and get no finding. `scan` mode changes nothing, so it does not run it.
+summary. With `--url`, each fix whose rule matches an element of the page also leaves a resolved note there, with a
+render before and after. These fixes need no screenshots of your own and get no finding. `scan` mode changes nothing, so it does not run it.
 
 ## Notes
 
