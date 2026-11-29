@@ -781,7 +781,7 @@ describe.skipIf(!chromeUsable)("Status page", () => {
     expect(await page.ev('document.documentElement.style.getPropertyValue("--sans")')).toBe("");
   });
 
-  dockTest("a note saves to the server by you, an agent's note shows its own pin, and the notes list offers Send and Chat", async () => {
+  dockTest("a note saves to the server by you, an agent's note shows its own pin, and the notes list offers Send", async () => {
     await page.width(1200);
     await page.go("#/");
     // A click in pick mode opens a note instead of following the link; the saved note shows a pin and the Markdown names it.
@@ -808,97 +808,24 @@ describe.skipIf(!chromeUsable)("Status page", () => {
     expect(cli(["add", "--selector", ".mark", "--", "from the agent"]).exitCode).toBe(0);
     await page.when('document.getElementById("dock-annotate").shadowRoot.querySelector(".count").textContent === "2"');
     expect(await page.ev('document.getElementById("dock-annotate-layer").shadowRoot.querySelectorAll(".pin.agent").length')).toBe(1);
-    // The notes list of an open note offers both ways out: Send, from the `send` index.html gives annotate(), and Chat, from the tool.
+    // The notes list of an open note offers Send, from the `send` index.html gives annotate().
     await page.ev('document.getElementById("dock-annotate").shadowRoot.querySelector(".count").click()');
-    expect(await page.ev('(() => { const u = document.getElementById("dock-annotate").shadowRoot; return [u.querySelector(".term").hidden, u.querySelector(".term").textContent, u.querySelector(".send").hidden, u.querySelector(".send").textContent]; })()')).toEqual([false, "Send 1 held", false, "Chat"]);
+    expect(await page.ev('(() => { const u = document.getElementById("dock-annotate").shadowRoot; return [u.querySelector(".term").hidden, u.querySelector(".term").textContent]; })()')).toEqual([false, "Send 1 held"]);
     for (const n of await server()) expect(cli(["drop", n.id]).exitCode).toBe(0);
   }, 30_000);
 
-  /**
-   * Opens Status with a stand-in for the server's chat turn: it keeps each body the chat posts and ends the turn at
-   * once. `say` sends a message and returns the body it posted. `done` restores the page and drops every note.
-   */
-  const chatRig = async () => {
+  dockTest("the chat button opens the Page row, and its Send puts the message on the page's root, sent to the shelf", async () => {
     await page.width(1200);
     await page.go("#/");
-    const cli = shelfNote;
-    const chat = 'document.getElementById("dock-chat").shadowRoot', note = 'document.getElementById("dock-annotate")';
-    await page.ev(`(() => { window.sent = []; window.realFetch = fetch; window.fetch = (u, o) => u === "/api/chat"
-      ? (sent.push(JSON.parse(o.body)), Promise.resolve(new Response("event: end\\ndata: {}\\n\\n", { headers: { "content-type": "text/event-stream" } })))
-      : realFetch(u, o); })()`);
-    const say = async (text: string) => {
-      const n = await page.ev<number>("sent.length");
-      await page.ev(`(() => { const ui = ${chat}; ui.querySelector("textarea").value = ${JSON.stringify(text)}; ui.querySelector("form").requestSubmit(); })()`);
-      await page.when(`sent.length === ${n + 1}`);
-      return page.ev<{ text: string; annotations?: string[] }>("sent.at(-1)");
-    };
-    /** Adds the page's first note, "#1 the nav", and returns its id. */
-    const navNote = async () => {
-      expect(cli(["add", "--selector", "#nav", "--", "the nav"]).exitCode).toBe(0);
-      await page.when(`${note}.shadowRoot.querySelector(".count").textContent === "1"`);
-      return (await page.ev<{ id: string }[]>('fetch("/api/annotations").then((r) => r.json())'))[0].id;
-    };
-    const done = async () => {
-      await page.ev(`window.fetch = realFetch; ${chat}.querySelector(".new").click(); ${chat}.querySelector(".fab").click()`);
-      for (const n of await page.ev<{ id: string }[]>('fetch("/api/annotations").then((r) => r.json())')) expect(cli(["drop", n.id]).exitCode).toBe(0);
-    };
-    return { chat, note, say, navNote, done };
-  };
-
-  dockTest("the chat sends a chosen note of the page with the next message only", async () => {
-    const { chat, say, navNote, done } = await chatRig();
-    const old = await navNote();
-    await page.ev(`${chat}.querySelector(".fab").click()`);
-    expect(await page.ev(`${chat}.querySelector(".point").hidden`)).toBe(false);
-    // The menu lists the page's note and a new pick; the chosen note shows as a chip and goes with the next message only.
-    await page.ev(`${chat}.querySelector(".point").click()`);
-    expect(await page.ev<string[]>(`[...${chat}.querySelectorAll(".menu button")].map((b) => b.textContent)`)).toEqual(["#1 the nav", "New: pick an element"]);
-    await page.ev(`${chat}.querySelector(".menu button").click()`);
-    expect(await page.ev(`${chat}.querySelector(".points").textContent`)).toContain("#1 the nav");
-    expect((await say("rename it")).annotations).toEqual([old]);
-    expect(await page.ev(`${chat}.querySelector(".points").textContent`)).toBe("");
-    expect((await say("and now?")).annotations).toBeUndefined();
-    await done();
-  }, 30_000);
-
-  dockTest("a note picked from the chat comes back as the chip and goes with the next message", async () => {
-    const { chat, note, say, navNote, done } = await chatRig();
-    const old = await navNote();
-    await page.ev(`${chat}.querySelector(".fab").click()`);
-    // New: the panel hides, a click picks an element, and the saved note comes back as the chip.
-    await page.ev(`${chat}.querySelector(".point").click()`);
-    await page.ev(`${chat}.querySelector(".menu .pick").click()`);
-    expect(await page.ev(`${chat}.querySelector(".pop").hidden`)).toBe(true);
-    expect(await page.ev(`${note}.shadowRoot.querySelector(".pick").getAttribute("aria-pressed")`)).toBe("true");
-    await page.ev('document.querySelector("#nav li a").click()');
-    expect(await page.ev(`${note}.shadowRoot.querySelector(".pick").getAttribute("aria-pressed")`)).toBe("false");
-    await page.ev('(() => { const l = document.getElementById("dock-annotate-layer").shadowRoot; l.querySelector("textarea.note").value = "this link"; l.querySelector(".save").click(); })()');
-    await page.when(`!${chat}.querySelector(".pop").hidden && ${chat}.querySelector(".points").textContent.includes("#2 this link")`);
-    const fresh = await say("what is this");
-    expect(fresh.annotations).toHaveLength(1);
-    expect(fresh.annotations![0]).not.toBe(old);
-    await done();
-  }, 30_000);
-
-  dockTest("a cancelled pick attaches nothing", async () => {
-    const { chat, done } = await chatRig();
-    await page.ev(`${chat}.querySelector(".fab").click()`);
-    await page.ev(`${chat}.querySelector(".point").click()`);
-    await page.ev(`${chat}.querySelector(".menu .pick").click()`);
-    await page.ev('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))');
-    await page.when(`!${chat}.querySelector(".pop").hidden`);
-    expect(await page.ev(`${chat}.querySelector(".points").textContent`)).toBe("");
-    await done();
-  }, 30_000);
-
-  dockTest("without the annotate tool the chat hides its point button and still sends", async () => {
-    const { chat, note, say, done } = await chatRig();
-    await page.ev(`${note}.id = "dock-annotate-off"`);
-    await page.ev(`${chat}.querySelector(".fab").click()`);
-    expect(await page.ev(`${chat}.querySelector(".point").hidden`)).toBe(true);
-    expect((await say("plain")).text).toBe("plain");
-    await page.ev('document.getElementById("dock-annotate-off").id = "dock-annotate"');
-    await done();
+    const ui = 'document.getElementById("dock-annotate").shadowRoot';
+    await page.ev('document.getElementById("dock-chat").shadowRoot.querySelector(".fab").click()');
+    expect(await page.ev(`${ui}.querySelector(".pop").hidden`)).toBe(false);
+    await page.ev(`(() => { const o = ${ui}.querySelector("ol .open"); o.querySelector("textarea.note").value = "hello"; o.querySelector(".go").click(); })()`);
+    const notes = () => page.ev<{ id: string; selector: string; note: string; status: string }[]>('fetch("/api/annotations").then((r) => r.json())');
+    // The Page row's number fades once the store holds the note as sent.
+    await page.when(`${ui}.querySelector("ol .num.page.faded")`);
+    expect((await notes()).map((n) => [n.selector, n.note, n.status])).toEqual([[":root", "hello", "sent"]]);
+    for (const n of await notes()) expect(shelfNote(["drop", n.id]).exitCode).toBe(0);
   }, 30_000);
 
   test("Issue: in edit mode the title input fills the width of its heading", async () => {

@@ -52,7 +52,6 @@ herdr plugin pane open --plugin aleph.status --entrypoint status --placement spl
 | `ALEPH_CLAUDE_CREDENTIALS` | `~/.claude/.credentials.json` | The file with the OAuth token for that poll |
 | `ALEPH_SKILLS_DIR` | the `skills` directory of the repo | The directory of the skills that the Skills and Memory pages list |
 | `ALEPH_SKILLS_STORE` | `~/.aleph/skills-store.json` | The base name of the Skills page's cache of Langfuse observations, one file per Langfuse base |
-| `ALEPH_CHAT_IDLE_MS` | 600000 | Milliseconds the chat panel's process waits for the next turn before it ends |
 | `ALEPH_TOOLS` | `~/aleph-tools` | The aleph-tools checkout that holds the shelf and the dock. The UI runs without it |
 
 ## Routes

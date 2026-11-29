@@ -6,7 +6,6 @@
  * top-level `oneOf`, `anyOf` or `allOf`: the API refuses those.
  */
 import { closeSync, openSync, readFileSync, statSync } from "node:fs";
-import { OPUS_MODEL } from "../../../lib/models.ts";
 import { BACKENDS, modelArgv, modelEnv, onGpu, openRouterFactor, viaOf } from "../routing/models.ts";
 import { holdBackend } from "../gates/holds.ts";
 import { gpuSlot } from "../gates/gpu.ts";
@@ -169,21 +168,6 @@ export async function callAgent(role: AgentRole, prompt: string, o: Ask): Promis
   const cause = agentCause(step, res, o.limit);
   if (cause && policyOf(cause.kind).holdsBackend) await holdBackend(viaOf(model), cause.reason);
   return { text: step.code === 0 && !res.found ? out : res.result, data: res.data, session: res.session, cost: costOf(model, res), ...(res.usage ? { tokens: Object.values(res.usage).reduce((n, t) => n + t, 0) } : {}), ...(model !== o.model ? { model } : res.model ? { model: res.model } : {}), step, cause, found: res.found };
-}
-
-/**
- * The argv and environment of `claude -p --input-format stream-json` for the chat panel, and the only place that builds
- * them. The agent runs like a terminal session of the user (their settings and skills), and keeps running: the chat handler
- * of aleph-tools writes one user line to stdin per turn and reads stream-json from stdout up to each `result`. It names
- * the session: `--session-id` for a new one, `--resume` for one that exists. The command is `ALEPH_CHAT_CMD`, else `claude`.
- */
-export function chatCommand(session: string, fresh: boolean, system: string): { argv: string[]; env: Record<string, string | undefined> } {
-  const argv = modelArgv(roleCmd("CHAT"), OPUS_MODEL, [
-    "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--permission-mode", "bypassPermissions",
-    "--append-system-prompt", system, fresh ? "--session-id" : "--resume", session,
-  ], true);
-  const env = { ...subscriptionEnv(), ...modelEnv(OPUS_MODEL) };
-  return { argv, env };
 }
 
 /**

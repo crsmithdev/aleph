@@ -117,8 +117,6 @@ export const reviewerCmd = () => process.env.ALEPH_REVIEWER_CMD ?? workerCmd();
 
 /** The command for an agent role (`worker`, `reviewer`, ...), `claude` by default. */
 export const roleCmd = (role: string): string => process.env[`ALEPH_${role}_CMD`] ?? "claude";
-/** How long the chat panel's process waits for the next turn before it ends. The prompt cache lives 5 minutes, so a turn after more costs a cache write whether or not the process lives; 10 minutes covers a pause to read and think. */
-export const chatIdleMs = (): number => Number(process.env.ALEPH_CHAT_IDLE_MS ?? 600_000);
 /** The time limit in seconds for an agent role, given the call's own default. */
 export const roleSeconds = (role: string, dflt: number): number => num(`ALEPH_${role}_TIMEOUT`, dflt);
 export const windowsTimeCmd = (): string | undefined => process.env.ALEPH_WINDOWS_TIME_CMD;

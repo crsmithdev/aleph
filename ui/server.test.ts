@@ -115,7 +115,7 @@ test.skipIf(!dock)("guard: /vendor/dock/<name>.js is the aleph-tools file, not a
   expect((await at("/vendor/dock/nope.js")).status).toBe(404);
 });
 
-test("without aleph-tools the server starts, the page loads, and the dock and the shelf answer 404", async () => {
+test("without aleph-tools the server starts, the page loads, and the dock, the notes and the shelf answer 404", async () => {
   const proc = Bun.spawn([process.execPath, join(import.meta.dir, "server.ts"), "--port", "0"], { env: { ...process.env, ALEPH_TOOLS: join(base, "no-such-dir") }, stdout: "pipe", stderr: "inherit" });
   try {
     const out = await proc.stdout.getReader().read();
@@ -123,6 +123,7 @@ test("without aleph-tools the server starts, the page loads, and the dock and th
     expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
     expect((await fetch(url)).status).toBe(200);
     expect((await fetch(`${url}vendor/dock/annotate.js`)).status).toBe(404);
+    expect((await fetch(`${url}api/annotations`)).status).toBe(404);
     expect((await fetch(`${url}shelf/`)).status).toBe(404);
   } finally { proc.kill(); }
 }, 30_000);
