@@ -7,8 +7,7 @@
  * loads nothing but its fonts. In Chrome, with no network and no transitions, so a screenshot never catches a fade: no script error, no sideways scroll at 1280 or 390 px, and
  * no SVG label that overlaps another or leaves its drawing.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { launchChrome } from "../../ui/browser.testkit.ts";
 
@@ -42,12 +41,11 @@ const LABELS = `(() => {
   return out;
 })()`;
 
-const base = mkdtempSync(join(tmpdir(), "explainer-check-"));
-const chrome = await launchChrome(base);
+const chrome = await launchChrome();
 const shots = join(dirname(file), ".shots"), name = basename(file, ".html");
 mkdirSync(shots, { recursive: true });
 try {
-  const { cdp } = chrome;
+  const cdp = chrome;
   for (const scheme of ["light", "dark"]) {
     const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
     const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
@@ -82,8 +80,7 @@ try {
     await cdp.send("Target.closeTarget", { targetId });
   }
 } finally {
-  chrome.kill();
-  rmSync(base, { recursive: true, force: true });
+  chrome.close();
 }
 
 console.log([...faults, ...["first", "full", "dark"].map((s) => `screenshot: ${join(shots, `${name}.${s}.png`)}`)].join("\n"));

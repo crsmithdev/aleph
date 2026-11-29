@@ -2,112 +2,35 @@
  * Real Chrome against a one-off UI server on the review fixture, for the tests of the shell and of mount code that
  * only a DOM can run. The sandbox of Chrome is off: it loads only this fixture, and CI runners refuse it.
  */
-import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { root } from "./dock.ts";
 import { hash } from "./pair.ts";
 
-const CHROME = "/usr/bin/google-chrome";
+/** aleph-tools' Chrome driver (its `browser.ts`), or null when its checkout is missing. */
+const driver = await import(join(root, "browser.ts")).catch(() => null);
 
-/** The time Chrome has to answer a command. It is under the 30 s test timeout, so a hung call names its method in the test that made it. */
-const ANSWER_LIMIT = 10_000;
-
-/** The time a starting Chrome has to answer its first command. A loaded 4-core runner takes over 10 s to start it, and a restart only starts the wait over. */
-const START_LIMIT = 30_000;
-
-/** The argv that runs Chrome headless on a pipe (no debugging port), with a profile of its own. */
-function chromeArgv(profileDir: string): string[] {
-  return [CHROME, "--headless=new", "--remote-debugging-pipe", `--user-data-dir=${profileDir}`,
-    "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking",
-    "--disable-gpu", "--hide-scrollbars", "--mute-audio", "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1", "about:blank"];
+/** A headless Chrome: one CDP command, the events, and the call that kills it. */
+export interface Chrome {
+  send(method: string, params?: object, session?: string, limit?: number): Promise<any>;
+  on(fn: (m: any) => void): () => void;
+  close(): void;
 }
 
-/** A CDP connection over Chrome's pipe: commands on fd 3, answers and events on fd 4, each message ended by a NUL. */
-class Pipe {
-  private next = 1;
-  private waiting = new Map<number, { ok: (v: any) => void; no: (e: Error) => void; page: boolean }>();
-  private listeners: ((m: any) => void)[] = [];
-  private buf = "";
-  closed = false;
-  constructor(private out: NodeJS.WritableStream, input: NodeJS.ReadableStream) {
-    // A write to a Chrome that has exited fails with EPIPE: the waiting commands of the rig fail, nothing throws.
-    out.on("error", () => this.close(new Error("Chrome closed its pipe")));
-    input.on("data", (d: Buffer) => {
-      this.buf += d.toString("utf8");
-      let i: number;
-      while ((i = this.buf.indexOf("\0")) >= 0) {
-        const raw = this.buf.slice(0, i);
-        this.buf = this.buf.slice(i + 1);
-        let m: any;
-        try { m = JSON.parse(raw); } catch { continue; }
-        if (m.id !== undefined && this.waiting.has(m.id)) {
-          const w = this.waiting.get(m.id)!;
-          this.waiting.delete(m.id);
-          m.error ? w.no(new Error(m.error.message ?? "CDP error")) : w.ok(m.result ?? {});
-        } else for (const l of this.listeners) l(m);
-      }
-    });
-    input.on("close", () => this.close(new Error("Chrome closed its pipe")));
-    input.on("error", () => this.close(new Error("Chrome closed its pipe")));
-  }
-  /** A command of the rig fails at once, so a reset can restart Chrome. A page's command waits for its limit: the test that left it running owns its failure. */
-  close(e: Error) {
-    this.closed = true;
-    for (const w of this.waiting.values()) if (!w.page) w.no(e);
-    this.waiting.clear();
-  }
-  /** Chrome must answer within `limit` ms, or the command fails with the name of the method; 0 waits without end. */
-  send(method: string, params: object = {}, sessionId?: string, limit = ANSWER_LIMIT): Promise<any> {
-    if (this.closed) return Promise.reject(new Error("Chrome closed its pipe"));
-    const id = this.next++;
-    return new Promise((ok, no) => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const done = (f: () => void) => { clearTimeout(timer); this.waiting.delete(id); f(); };
-      this.waiting.set(id, { ok: (v) => done(() => ok(v)), no: (e) => done(() => no(e)), page: !!sessionId });
-      if (limit) timer = setTimeout(() => done(() => no(new Error(`${method}: no answer from Chrome within ${limit} ms`))), limit);
-      this.out.write(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }) + "\0");
-    });
-  }
-  on(l: (m: any) => void): () => void {
-    this.listeners.push(l);
-    return () => { this.listeners = this.listeners.filter((x) => x !== l); };
-  }
-}
-
-/** A headless Chrome on a pipe, and the call that kills it. */
-interface Chrome { cdp: Pipe; kill(): void }
-
-/**
- * Start Chrome with a profile under `base`. The first call waits for Chrome to start. A Chrome that closes its pipe is
- * killed and started once more, with a new profile.
- */
-export async function launchChrome(base: string): Promise<Chrome> {
-  const waits: string[] = [];
-  for (let n = 1; ; n++) {
-    const profile = mkdtempSync(join(base, `profile${n}-`));
-    const argv = chromeArgv(profile);
-    const chrome = spawn(argv[0]!, ["--no-sandbox", ...argv.slice(1)], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"],
-      env: { HOME: profile, TMPDIR: profile, PATH: "/usr/local/bin:/usr/bin:/bin", LANG: "C.UTF-8" } });
-    const cdp = new Pipe(chrome.stdio[3] as NodeJS.WritableStream, chrome.stdio[4] as NodeJS.ReadableStream);
-    try { await cdp.send("Browser.getVersion", {}, undefined, START_LIMIT); return { cdp, kill: () => chrome.kill("SIGKILL") }; } catch (e) {
-      chrome.kill("SIGKILL");
-      waits.push(`try ${n}: ${(e as Error).message}`);
-      if (n === 2) throw new Error(`Chrome failed both tries; ${waits.join("; ")}`);
-    }
-  }
-}
+/** Starts Chrome, which resolves no host but this machine. A Chrome that does not answer is started once more. */
+export const launchChrome = (): Promise<Chrome> => driver.launch(["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"]);
 
 /**
  * The tests that start Chrome run only with ALEPH_BROWSER_TESTS=1: `bun run test:all`, CI and the factory's checks
  * set it, and a plain `bun run test` skips them. With it set, a missing or broken Chrome fails, and does not skip.
+ * They skip without the aleph-tools checkout, which holds the driver.
  */
-export const chromeUsable = process.env.ALEPH_BROWSER_TESTS === "1";
+export const chromeUsable = process.env.ALEPH_BROWSER_TESTS === "1" && driver !== null;
 
 export interface Page {
   errors: string[];
-  /** Evaluates `expression` in the page; `limit` is the ms Chrome has to answer, ANSWER_LIMIT when not given. */
+  /** Evaluates `expression` in the page; `limit` is the ms Chrome has to answer, 10 s when not given. */
   ev<T = any>(expression: string, limit?: number): Promise<T>;
   /** Waits until the expression is true: the page checks it on each frame, and again after a reload. */
   when(expression: string): Promise<void>;
@@ -158,8 +81,8 @@ export async function startRig(prepare?: (env: Record<string, string>) => void |
   const url = server.url;
 
   let chrome: Chrome;
-  try { chrome = await launchChrome(base); } catch (e) { server.proc.kill(); rmSync(base, { recursive: true, force: true }); throw e; }
-  let cdp = chrome.cdp, current = "", start = "#/";
+  try { chrome = await launchChrome(); } catch (e) { server.proc.kill(); rmSync(base, { recursive: true, force: true }); throw e; }
+  let cdp = chrome, current = "", start = "#/";
 
   const open = async (hash = "#/"): Promise<Page> => {
     const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
@@ -222,11 +145,11 @@ export async function startRig(prepare?: (env: Record<string, string>) => void |
     // Bun kills the child processes of a test that times out: the server comes back on the same port, so `url` holds.
     await fetch(url).then(() => {}, async () => { server = await serve(new URL(url).port); });
     try { await cdp.send("Target.closeTarget", { targetId: current }); return await open(start); } catch {
-      chrome.kill();
-      chrome = await launchChrome(base);
-      cdp = chrome.cdp;
+      chrome.close();
+      chrome = await launchChrome();
+      cdp = chrome;
       return open(start);
     }
   };
-  return { url, open, reset, kill: async () => { chrome.kill(); server.proc.kill(); await server.proc.exited; }, stop: () => { chrome.kill(); server.proc.kill(); rmSync(base, { recursive: true, force: true }); } };
+  return { url, open, reset, kill: async () => { chrome.close(); server.proc.kill(); await server.proc.exited; }, stop: () => { chrome.close(); server.proc.kill(); rmSync(base, { recursive: true, force: true }); } };
 }
