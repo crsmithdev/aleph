@@ -102,6 +102,7 @@ export async function dedupe(root: string, dry: boolean): Promise<DedupeReport> 
       const done = report.pairs.filter((p) => !p.refused).length;
       return `${done} resolved${report.pairs.length > done ? `, ${report.pairs.length - done} refused` : ""}`;
     },
+    items: () => report.pairs.map((p) => ({ word: p.verdict, text: `${p.a} · ${p.b}`, why: p.why, refused: p.refused })),
   });
   return report;
 }

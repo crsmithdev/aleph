@@ -5,7 +5,7 @@
 import { hashQuery, scope, setQuery } from "./lib/address.js";
 import { undecided } from "./lib/decisions.js";
 import { cardPct, clock, count, day, dur, hours, localMs, plural, when } from "./lib/format.js";
-import { actButton, barList, barRow, card, cell, chips, dataTable, dayRow, empty, error, esc, fold, heads, iconHead, idLink, legendHtml, linkButton, loadingLine, meta, meter, pageHead, pager, priorityBadge, repoIdLink, row, searchFold, sectionHead, sideStats, splitCard, subHead, tag, tiles, tone } from "./lib/html.js";
+import { actButton, badge, barList, barRow, card, cell, chips, dataTable, dayRow, empty, error, esc, fold, heads, iconHead, idLink, legendHtml, linkButton, loadingLine, meta, meter, pageHead, pager, priorityBadge, repoIdLink, row, searchFold, sectionHead, sideStats, splitCard, subHead, tag, tiles, tone } from "./lib/html.js";
 import { factsOf, issueHref, jobHref, NAMES, shortText, shownId } from "../../lib/naming.ts";
 import { panelOf } from "./lib/chart.js";
 import { bucketOf, flowOf, statusCards, usable, waitingOf } from "./lib/flow-parts.js";
@@ -139,11 +139,13 @@ export function renderWaiting(s) {
 /** The word of an event: its tag. */
 const logTag = (r) => tag(r.action, r.action === "started" ? "run" : tone(r.action));
 
-/** One run of the log: the newest event of `run` as a row, and its older events in a fold whose summary is the title. Cells: time, word, the issue or else the job, keys and title, then who and how long the run took in one line. A folded event links its issue when that is not the row's, as a housekeeper's change does, else its job. */
+/** One run of the log: the newest event of `run` as a row, and its older events in a fold whose summary is the title. Cells: time, word, the issue or else the job, keys and title, then who and how long the run took in one line. A folded event links its issue when that is not the row's, as a housekeeper's change does, else its job. A maintainer pass folds its items first. */
 const logRow = (run) => {
-  const [r, ...older] = run, said = chips(r.keys) + esc(r.title), ref = r.issue ?? r.job;
+  const [r, ...older] = run, said = chips(r.keys) + esc(r.title), ref = r.issue ?? r.job, items = r.items ?? [];
   const link = (o) => ((x) => (x ? idLink(x.id, x.to) : ""))(o.issue && o.issue.to !== ref?.to ? o.issue : o.job);
-  const title = older.length ? fold(`<span>${said}</span>${older.length}`, `<ul class="tight">${older.map((o) => `<li>${esc(clock(o.at))} ${logTag(o)} ${link(o)} ${esc(o.by)}</li>`).join("")}</ul>`, { cls: "line" }) : said;
+  const item = (i) => `<li>${chips([i.word])}${esc(i.text)}${i.refused ? ` ${badge("refused")} ${esc(i.refused)}` : i.why ? `: ${esc(i.why)}` : ""}</li>`;
+  const lines = [...items.map(item), ...older.map((o) => `<li>${esc(clock(o.at))} ${logTag(o)} ${link(o)} ${esc(o.by)}</li>`)];
+  const title = lines.length ? fold(`<span>${said}</span>${lines.length}`, `<ul class="tight">${lines.join("")}</ul>`, { cls: "line" }) : said;
   return row([`<td class="time lead">${esc(clock(r.at))}</td>`, `<td>${logTag(r)}</td>`, `<td>${ref ? idLink(ref.id, ref.to) : ""}</td>`,
     `<td class="wide" title="${esc(r.title)}">${title}</td>`, `<td class="num">${meta([esc(r.by), r.took == null ? "" : dur(r.took)])}</td>`]);
 };

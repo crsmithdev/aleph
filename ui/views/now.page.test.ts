@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 // @ts-ignore now.js is plain JS, shared with the page
 import * as view from "./now.js";
 // @ts-ignore plain JS, shared with the page
-import { chips, empty, error, meta } from "./lib/html.js";
+import { badge, chips, empty, error, meta } from "./lib/html.js";
 import { setCodes } from "../../lib/naming.ts";
 import { job, state } from "../fixtures/status-state.ts";
 import { full } from "../now.testkit.ts";
@@ -146,6 +146,15 @@ test("Events folds the older events of a run of one issue under its newest, and 
   expect(inFold).toContain("07:05");
   expect(inFold).toContain("07:04");
   expect(inFold).not.toContain("07:06");
+});
+
+test("Events folds a maintainer pass's items before its older events: the word as a chip, the why, or the refusal as a badge", () => {
+  const items = [{ word: "merge", text: "A · B", why: "same claim" }, { word: "archive", text: "C · D", refused: "gone" }];
+  const ev = (seq: number, action: string) => ({ ...LOG.rows[0], seq, action, issue: null, job: { id: "j7", to: "#/jobs/j7" }, keys: ["dedupe"], title: "1 resolved, 1 refused", run: "job.7", items });
+  const [, inFold] = cardOf(page({ log: { total: 2, rows: [ev(2, "done"), ev(1, "started")] } }), "events").split("<details");
+  expect(inFold).toContain("1 resolved, 1 refused</span>3</summary>");
+  expect(inFold).toContain(`<li>${chips(["merge"])}A · B: same claim</li><li>${chips(["archive"])}C · D ${badge("refused")} gone</li><li>`);
+  expect(badge("refused")).toContain("error");
 });
 
 test("Events folds the changes a housekeeper makes under its run, each linking its issue", () => {

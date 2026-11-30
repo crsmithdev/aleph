@@ -1071,6 +1071,8 @@ details.line > summary { display: flex; padding: 0; }
 /* The marker keeps its glyph's width: a flex item at 14px shrinks in a row whose title is cut. */
 details.line > summary::before { width: auto; }
 details.line > summary > span { order: -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: var(--sp-6); color: var(--ink); }
+/* The body's lines wrap in a cell that keeps its text on one line: a maintainer item's why or refusal is long. */
+details.line ul.tight { white-space: normal; }
 .pager { display: flex; align-items: center; gap: var(--sp-12); margin: var(--sp-10) 0 0; }
 .pager .act.glyph { display: inline-grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; }
 .pager .of { font: var(--fw-mid) var(--fs-xs) var(--num); font-variant-numeric: tabular-nums; color: var(--muted); }

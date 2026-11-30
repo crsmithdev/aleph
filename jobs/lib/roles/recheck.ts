@@ -133,6 +133,7 @@ export async function recheck(root: string, dry: boolean): Promise<RecheckReport
       const done = report.notes.filter((n) => !n.refused).length;
       return `${done} rechecked${report.notes.length > done ? `, ${report.notes.length - done} refused` : ""}`;
     },
+    items: () => report.notes.map((n) => ({ word: n.verdict, text: n.title, why: n.why, refused: n.refused })),
   });
   return report;
 }

@@ -9,6 +9,7 @@ import { readRun } from "../../../vault/lib/vault.ts";
 import { today } from "../../../lib/day.ts";
 import { dedupe, PAIRS } from "./dedupe.ts";
 import { draft } from "./maintainer.ts";
+import { allRuns } from "../records/record.ts";
 
 const KEYS = ["ALEPH_FACTORY_DIR", "ALEPH_JOBS_DIR", "ALEPH_VAULT", "ALEPH_MAINTAINER_CMD", "ALEPH_JUDGE", "FAKE_DIR"] as const;
 const GIT = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
@@ -101,6 +102,10 @@ test(`the run takes ${PAIRS} pairs, skips core pairs and refuses malformed repli
   const r = await dedupe(root, false);
   expect(r.pairs.map((p) => p.rule)).toEqual(["reply", "reply"]);
   expect(readRun(root, "dedupe")?.detail).toBe("0 resolved, 2 refused");
+  expect(allRuns().at(-1)?.run.items).toEqual([
+    { word: "merge", text: `${asked[0]} · ${asked[1]}`, why: "w", refused: "merge verdict has no keep of the pair, claim, details and evidence" },
+    { word: "merge", text: `${asked[2]} · ${asked[3]}`, why: "w", refused: "merge verdict has no keep of the pair, claim, details and evidence" },
+  ]);
 });
 
 test("a later pair that names a note an earlier verdict archived is skipped with rule gone", async () => {

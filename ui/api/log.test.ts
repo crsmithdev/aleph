@@ -13,6 +13,7 @@ let base: string, hk: string, server: TestServer, stop: () => void, restoreEnv: 
 
 /** The fixed time of the file: the route reads its window back from now. */
 const NOW = Date.UTC(2026, 10, 1, 8);
+const ITEMS = [{ word: "merge", text: "A · B", why: "same claim" }, { word: "archive", text: "C · D", refused: "gone" }];
 
 beforeAll(async () => {
   base = mkdtempSync(join(tmpdir(), "aleph-ui-log-"));
@@ -33,7 +34,7 @@ beforeAll(async () => {
   hk = makeJob({ role: "housekeeper", name: "housekeeper", state: "done", reason: "parked: 1 changed" }).id;
   logEvent({ time: at(1), subject: hk, action: "changed", object: "issue.1", detail: "note: x" });
   // Two jobs with no issue: one named for its task, one named for its role.
-  for (const [role, name, reason] of [["maintainer", "dedupe-2026-11-01", "dry: 5 resolved"], ["judge", "judge", "pass: a run backs it"]] as const) makeJob({ role, name, state: "done", reason });
+  for (const [role, name, reason] of [["maintainer", "dedupe-2026-11-01", "dry: 5 resolved"], ["judge", "judge", "pass: a run backs it"]] as const) makeJob({ role, name, state: "done", reason, ...(role === "maintainer" ? { items: ITEMS } : {}) });
   ({ server, stop } = await withServer({ warm: false }));
 });
 
@@ -63,6 +64,10 @@ test("gives a job with no issue its name less role and date, and its reason's he
   expect((await log()).rows.slice(0, 2).map((r) => [r.keys, r.title])).toEqual([[["pass"], "a run backs it"], [["dedupe", "dry"], "5 resolved"]]);
   expect((await log("?q=dedupe")).total).toBe(1);
   expect((await log("?q=pass")).total).toBe(1);
+});
+
+test("gives a maintainer pass's row its items, and no other row any", async () => {
+  expect((await log()).rows.slice(0, 2).map((r) => r.items)).toEqual([undefined, ITEMS]);
 });
 
 test("keeps the rows whose id or title holds the search", async () => {

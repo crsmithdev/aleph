@@ -67,6 +67,8 @@ export interface Run {
   resumed?: true;
   /** A housekeeper run: counts of what it did by word (`reviewed`, `dropped`, ...); its `done` event carries it. */
   tally?: Record<string, number>;
+  /** A maintainer pass: each thing it worked, as `Item`. */
+  items?: Item[];
   /** The size a build was routed to: small, medium or large. */
   size?: string;
   /** A land run of a job with a manual check: "open" until `aleph checked` makes it "done". */
@@ -130,6 +132,9 @@ export interface Run {
   /** Milliseconds since the epoch when the job was made. */
   made: number;
 }
+
+/** One thing a maintainer pass worked: its word (a verdict or a note kind), what it names, the model's `why`, and the vault's refusal. */
+export interface Item { word: string; text: string; why?: string; refused?: string }
 
 /** `tests`: globs of the test files that `run` takes as arguments, so a land can run only the related ones. */
 export interface Check { name: string; run: string; when?: string[]; tests?: string[] }

@@ -150,6 +150,7 @@ export async function alias(root: string, dry: boolean, now = Date.now()): Promi
       const refused = report.misses.filter((m) => m.refused).length;
       return `${done} aliased${refused ? `, ${refused} refused` : ""}`;
     },
+    items: () => report.misses.map((m) => ({ word: m.verdict, text: `${m.note} · ${m.query}`, why: m.why, refused: m.refused })),
   });
   return report;
 }

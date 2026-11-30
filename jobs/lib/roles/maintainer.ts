@@ -12,6 +12,7 @@ import { today } from "../../../lib/day.ts";
 import { lock } from "../../../lib/locks.ts";
 import { readModels } from "../routing/models.ts";
 import { endLost, openRun } from "./agent-run.ts";
+import type { Item } from "../records/ledger.ts";
 import { skillPart } from "./role-skill.ts";
 import { errText } from "../../../lib/errtext.ts";
 
@@ -104,6 +105,8 @@ export interface Pass {
   act: (list: any[]) => Promise<void>;
   /** The run's end text when `act` succeeded. */
   done: () => string;
+  /** The run's items when `act` succeeded. */
+  items: () => Item[];
   /** Called after the run ends and its record is written: the error text, or undefined when it succeeded. */
   settle?: (error?: string) => void;
 }
@@ -133,7 +136,7 @@ export async function pass(report: { run?: string; error?: string; skipped?: str
       return;
     }
     const text = `${p.dry ? "dry: " : ""}${p.done()}`;
-    run.end(text);
+    run.end(text, { items: p.items() });
     recordRun(p.root, p.record, "ok", text);
     p.settle?.();
   } finally {
@@ -166,6 +169,7 @@ export async function compileDay(root: string, day: string, dry: boolean): Promi
       const wrote = report.notes.filter((n) => !n.refused).length;
       return `${wrote} notes${report.notes.length > wrote ? `, ${report.notes.length - wrote} refused` : ""}`;
     },
+    items: () => report.notes.map((n) => ({ word: n.kind, text: n.title, refused: n.refused })),
     settle: (error) => {
       if (!error && !dry) recordCompiled(root, day);
       markRetry(root, day, !!error);
@@ -235,6 +239,7 @@ export async function reviewDemotions(root: string, day: string, dry: boolean): 
       const made = report.swaps.filter((s) => !s.refused).length;
       return `${made} swaps${report.swaps.length > made ? `, ${report.swaps.length - made} refused` : ""}`;
     },
+    items: () => report.swaps.map((s) => ({ word: "swap", text: `restore ${s.restore}, demote ${s.demote}`, why: s.why, refused: s.refused })),
   });
   return report;
 }

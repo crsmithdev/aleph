@@ -3,7 +3,7 @@
  * `?window=` and `?project=` scope it as every route does; `?q=` keeps the rows
  * whose issue, job or title holds the text, and `?before=` (a seq; none or 0 is the newest) picks the 25 rows below it.
  * `next` and `prev` are the `before` of the next and previous page, null at an end; `from` is the first row's place, from 1.
- * A row's `run` is the key its run of rows goes by: its issue, else its job.
+ * A row's `run` is the key its run of rows goes by: its issue, else its job. A maintainer pass's row has its `items`.
  */
 import { readEvents } from "../../lib/layout.ts";
 import { projectsOnMain } from "../../lib/store.ts";
@@ -38,6 +38,7 @@ function rowOf(e: EventRow, titles: Record<string, string>, projectOf: (n: numbe
     // A factory-wide run (a director's) has no project of its own: its issue's link takes the issue's.
     issue: issue ? ((p) => ({ id: shownId(issue, p), to: issueHref(issue, p) }))(e.project ?? projectOf(parseKey(issue)!.n)) : null, job: job ? { id: shownId(job), to: jobHref(shownId(job)) } : null,
     ...(run ? jobTitle(run) : e.object === "settings" ? { keys: [wordOf(e)], title: factsOf(e) } : { keys: [], title: (issue && titles[issue]) ?? "" }), by: e.object_role ? runWord(e.object_role) : whoOf(e.subject, e.subject_role), took,
+    ...(run?.items ? { items: run.items } : {}),
     // An event a job makes (a housekeeper's change, a review's return) goes with the rows of that job's run.
     run: from ? (issueKeyOf({ target: runOf(from)?.target }) ?? from) : (issue ?? job),
   };
