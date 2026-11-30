@@ -47,7 +47,7 @@ none, the run covers each route of the router. The report's unit is a component 
    message, in place of one per lens, each with the Signals sections of the lens files and the component list
    verbatim. Each returns the candidates as: rule id of `design/rules.md` or a component file, `file:line` or screenshot, the kind. It also
    returns, per component, the rules it breaks and the rules it follows (each by rule id and
-   text, from `design rules --for <component>`) and the Design specimen id. Done when each route has returned and each component has an entry.
+   text, from `margin rules --for <component>`) and the Design specimen id. Done when each route has returned and each component has an entry.
 
 ## Three paths
 
@@ -61,8 +61,8 @@ Each finding takes one path (aleph-tools ADR-0010):
 
 A finding with no element and no lines gets no note: it stays in the HTML report.
 
-**Machine proof.** In `fix` mode, before the Hunt, commit the scope's CSS files and run `design fix <css files>`. When the page runs, add `--url <the page's URL>`. It
-puts `var(<token>)` for each colour or length literal that equals the one value of one token from `design tokens`,
+**Machine proof.** In `fix` mode, before the Hunt, commit the scope's CSS files and run `margin fix <css files>`. When the page runs, add `--url <the page's URL>`. It
+puts `var(<token>)` for each colour or length literal that equals the one value of one token from `margin tokens`,
 in a property where the CSS already uses that token, one commit per line, and skips each `except` place. Copy each `@@ <file>:<line>` and diff it prints into your
 summary. With `--url`, each fix whose rule matches an element of the page also leaves a resolved note there, with a
 render before and after. These fixes need no screenshots of your own and get no finding. `scan` mode changes nothing, so it does not run it.

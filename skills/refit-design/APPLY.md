@@ -26,7 +26,7 @@ page can show (empty, loading, error), and the console errors.
 
 A finding has all of:
 
-- the rule: its id (`design rules --for <component>`) and the text that the page breaks;
+- the rule: its id (`margin rules --for <component>`) and the text that the page breaks;
 - the evidence: the `file:line` of the code that breaks it, or the screenshot where it shows, with the Design page
   specimen that shows the rule kept;
 - one kind:

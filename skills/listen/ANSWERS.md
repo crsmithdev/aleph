@@ -12,13 +12,13 @@ reason: <text>          (exception only)
 ```
 
 The note lives in a scope file. In the commands below, `<scope>` is `<item-id>` for a note on a shelf item page
-(`/shelf/i/<item-id>/`). In a project that `tools init` attached, it is empty: run `shelf` in the project, and it uses
+(`/shelf/i/<item-id>/`). In a project that `margin init` attached, it is empty: run `shelf` in the project, and it uses
 the project's notes. Else it is `--file ~/.aleph/annotations.json`. A note's id is the `   - id:` line of its
 numbered entry, at three spaces. The note's own lines sit at five spaces, so a `- id:` line in its text is not its id.
 
 1. **Replay.** Run `git log --grep "send <n>$" --oneline` in the repo of the page. A hit means the answer is done:
    go back to `wait`.
-2. **Tag.** Find the rule the note falls under with `design rules --for <component>`. The component is the
+2. **Tag.** Find the rule the note falls under with `margin rules --for <component>`. The component is the
    `@design <id>` of the helper that draws the element, else the closest component file. Reply on the note with
    `shelf note reply <scope> <note-id> "rule: <id>"`, or `rule: new` when no rule fits.
 3. **Act** by the kind:
@@ -41,7 +41,7 @@ A note on a URL that ends `/first-run` is a group of a drafted language (the `de
 text starts `proposal:` and ends with `layer:` and `group:` lines.
 
 1. **Replay**, as in step 1 above.
-2. **Approve.** Write exactly the lines of the note's diff, and no other line. Run `design rules`. If it exits 2, revert the
+2. **Approve.** Write exactly the lines of the note's diff, and no other line. Run `margin rules`. If it exits 2, revert the
    lines, reply with its error and leave the note open. Else commit in a worktree, as CLAUDE.md
    says. The subject names the group, and the body has the line `note <note-id>, send <n>`. Land it on main, reply
    `written <short sha>`, then resolve the note.
@@ -55,7 +55,7 @@ and its last line is `for: <level>`: `global`, `<component>` or `<component>/<pa
 answer for that level:
 
 1. **Replay**, as in step 1 above.
-2. **Check.** Run `design rules --for <component>`, or `design rules` for `global`. If a rule already says the same,
+2. **Check.** Run `margin rules --for <component>`, or `margin rules` for `global`. If a rule already says the same,
    reply `rule: <id>` with one sentence on how it covers the note, resolve the note, and go back to `wait`.
 3. **Draft** the rule at its home. A global rule is a `###` heading of the rules file, with `- id:`, `- scope: global`
    and `- reason:`. A component rule is a bullet under `## Rules` of its file. A part rule is that bullet with a
@@ -73,7 +73,7 @@ reply goes through `shelf note reply <scope> <note-id>`, and each commit is made
 ### Variants
 
 1. Read the element: its `- html:` line, the helper that draws it (its `data-design` id), and
-   `design rules --for <component>`.
+   `margin rules --for <component>`.
 2. Reply `variants:`, a blank line, then three variants. Each is `<n>. <the idea, in one line>`, a fenced `html` block
    of the element's whole new HTML with the page's own classes and tokens, an optional fenced `css` block, and
    `new: <part>, <part>` when it uses parts that the component file does not list. The dock draws each one in place
@@ -101,7 +101,7 @@ The note holds `from: <old>` and `to: <new>`. Search the project's tracked sourc
 
 ### Steer
 
-1. Read the page's helpers and `design rules`, and find each element that the direction changes.
+1. Read the page's helpers and `margin rules`, and find each element that the direction changes.
 2. For each, add an agent note on it with `shelf note add <scope> --selector '<css>' --url <the page's URL> -`. Its first
    line says the change, then a fenced `diff` block of every line it changes, and its last lines are `from: steer`
    and `note: <steer note id>`. A change to a token goes on `:root`, with the token's diff.

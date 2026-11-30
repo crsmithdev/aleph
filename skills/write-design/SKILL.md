@@ -15,7 +15,7 @@ specimen on the Design page (`#/design`, `ui/views/design.js`).
 Before the first edit, call the Read tool on [write/PROCESS.md](../write/PROCESS.md) and on [RULES.md](./RULES.md).
 Follow [write-code](../write-code/SKILL.md) for the code. Follow PROCESS.md's steps, with these as its step 3:
 
-1. **Read the reference.** Run `design rules --for <component>` for each component the change draws, and `design tokens`. Done when each part of the change names its rule ids, its helper and its `spec(id)`.
+1. **Read the reference.** Run `margin rules --for <component>` for each component the change draws, and `margin tokens`. Done when each part of the change names its rule ids, its helper and its `spec(id)`.
 2. **Build from the helpers.** Draw each part with the helper and the tokens its component file names. A part with no
    section is new: add its file to `design/components/` and its specimen to `ui/views/design.js` in the same diff.
    Done when each part has a component file and a specimen.
